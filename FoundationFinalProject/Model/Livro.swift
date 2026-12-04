@@ -18,7 +18,7 @@ struct Livro: Identifiable {
     let id = UUID() // ntn_b82709803235EAcxNtFVGmeW512xDu3GHoEEHDl8c0c5U7
     let name: String
     let autor: String
-    let capa: ImageResource
+    let capa: URL?
     let genero: String
     let sinopse: String
     let pags: Int
@@ -26,21 +26,21 @@ struct Livro: Identifiable {
 }
 
 enum Genero: String {
-    case Fantasia
-    case Romance
-    case Suspense
-    case Sobrenatural
-    case Ação
-    case Aventura
-    case Thirler
-    case FicçãoCientífica
-    case Mistério
-    case RomancePolícial
-    case DramaPscológico
-    case Comédia
-    case Gótico
-    case Distopia
-    case Infantojuvenil
+    case fantasia
+    case romance
+    case suspense
+    case sobrenatural
+    case acao
+    case aventura
+    case thriller
+    case ficcaoCientifica
+    case misterio
+    case romancePolicial
+    case dramaPsicologico
+    case comedia
+    case gotico
+    case distopia
+    case infantoJuvenil
 }
 
 enum Classificacao: Int {
