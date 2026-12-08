@@ -3,7 +3,7 @@ import Foundation
 
 import SwiftUI
 
-@NotionPage("")
+@NotionPage("Livro")
 struct NotionLivro: Identifiable {
     @NotionTitleProperty("Nome") var name: String
     @NotionProperty("Autor") var autor: String
@@ -11,7 +11,7 @@ struct NotionLivro: Identifiable {
     @NotionProperty("Genero") var genero: [Genero]
     @NotionProperty("Sinopse") var sinopse: String
     @NotionProperty("Paginas") var pags: Double?
-    @NotionProperty("Classificação") var classif: Double?
+    @NotionProperty("Classificacao") var classif: Double?
 }
 
 struct Livro: Identifiable {
