@@ -1,19 +1,42 @@
 
-
 import SwiftUI
+import Notion
 
 struct ContentView: View {
+
+    // TOKEN E DADOS DO NOTION
+
+    // Token de acesso à API do Notion
+    let bearerToken = ProcessInfo.processInfo.environment["BEARER_TOKEN"]
+
+    // Lista que vai armazenar os livros vindos do Notion
+    @State private var livros: [NotionLivro] = []
+
+    // Controle de carregamento
+    @State private var carregando = true
+
+    // Armazena possíveis erros
+    @State private var erro: String?
+
 
     // CORPO PRINCIPAL DA TELA INICIAL
 
     var body: some View {
+
         NavigationStack {
+
             ScrollView {
 
                 VStack(alignment: .leading, spacing: 30) {
 
                     // Cabeçalho com nome do app
                     cabecalho
+
+                    // Mensagem de erro, caso exista
+                    if let erro = erro {
+                        Text(erro)
+                            .foregroundStyle(.red)
+                    }
 
                     // Área de leitura atual
                     leituraAtual
@@ -23,10 +46,45 @@ struct ContentView: View {
 
                     // Área de outras opções
                     outrasOpcoes
+
                 }
                 .padding()
             }
             .navigationBarHidden(true)
+        }
+
+        .task {
+
+            // Verifica se o token foi encontrado
+            guard let bearerToken = bearerToken else {
+                erro = "Token do Notion não encontrado."
+                carregando = false
+                return
+            }
+
+            do {
+
+                // Cria o cliente para acessar o Notion
+                let client = NotionClient(
+                    bearerToken: bearerToken
+                )
+
+                // Busca os livros cadastrados na database
+                let resultado = try await client.fetchPages(
+                    ofType: NotionLivro.self
+                )
+
+                // Armazena os livros recebidos
+                livros = resultado
+
+                carregando = false
+
+            } catch {
+
+                // Armazena possíveis erros da consulta
+                erro = "Erro ao carregar os livros: \(error.localizedDescription)"
+                carregando = false
+            }
         }
     }
 
@@ -43,12 +101,11 @@ struct ContentView: View {
                 Text("App de livros")
                     .font(.largeTitle)
                     .fontWeight(.bold)
-
             }
 
             Spacer()
 
-            // Ícone do aplicativo (nao sei se vai ter ne)
+            // Ícone do aplicativo
             Image(systemName: "books.vertical.fill")
                 .font(.system(size: 30))
         }
@@ -81,17 +138,17 @@ struct ContentView: View {
                 VStack(alignment: .leading, spacing: 11) {
 
                     // Título do livro
-                    Text(" Titulo")
+                    Text("Título")
                         .font(.headline)
 
                     // Autor do livro
-                    Text("nome autor")
+                    Text("Nome do autor")
                         .font(.subheadline)
 
                     // Barra de porcentagem de leitura
                     ProgressView(value: 0.67)
 
-                    // Botão de atualização (estrutura inicial)
+                    // Botão de atualização
                     Button(action: {}) {
                         Label("Atualizar", systemImage: "pencil")
                     }
@@ -112,34 +169,19 @@ struct ContentView: View {
                 .font(.title2)
                 .fontWeight(.bold)
 
-            // Lista de livros recomendados
+            // Lista horizontal de livros recomendados
             ScrollView(.horizontal, showsIndicators: false) {
 
                 HStack(alignment: .top, spacing: 18) {
 
-                    // Primeiro livro
-                    livroCard(
-                        capa: " ",
-                        titulo: " "
-                    )
+                    // Percorre os livros recebidos do Notion
+                    ForEach(livros) { livro in
 
-                    // Segundo livro
-                    livroCard(
-                        capa: " ",
-                        titulo: " "
-                    )
-
-                    // Terceiro livro
-                    livroCard(
-                        capa: " ",
-                        titulo: " "
-                    )
-
-                    // Quarto livro
-                    livroCard(
-                        capa: " ",
-                        titulo: " "
-                    )
+                        livroCard(
+                            capa: livro.capa,
+                            titulo: livro.name
+                        )
+                    }
                 }
             }
         }
@@ -157,34 +199,19 @@ struct ContentView: View {
                 .font(.title2)
                 .fontWeight(.bold)
 
-            // Lista de outras sugestões
+            // Lista horizontal de outras sugestões
             ScrollView(.horizontal, showsIndicators: false) {
 
                 HStack(alignment: .top, spacing: 18) {
 
-                    // Primeiro livro
-                    livroCard(
-                        capa: " ",
-                        titulo: " "
-                    )
+                    // Percorre os livros recebidos do Notion
+                    ForEach(livros) { livro in
 
-                    // Segundo livro
-                    livroCard(
-                        capa: " ",
-                        titulo: " "
-                    )
-
-                    // Terceiro livro
-                    livroCard(
-                        capa: " ",
-                        titulo: " "
-                    )
-
-                    // Quarto livro
-                    livroCard(
-                        capa: " ",
-                        titulo: " "
-                    )
+                        livroCard(
+                            capa: livro.capa,
+                            titulo: livro.name
+                        )
+                    }
                 }
             }
         }
@@ -194,22 +221,41 @@ struct ContentView: View {
     // COMPONENTE DE CADA LIVRO
 
     // Função reutilizável para mostrar a capa e o título.
-    // É utilizada tanto nas recomendações quanto nas outras opções.
+    // Recebe a URL da capa e o título do livro.
 
     private func livroCard(
-        capa: String,
+        capa: URL?,
         titulo: String
     ) -> some View {
 
         VStack(spacing: 8) {
 
-            // Imagem da capa
-            Image(capa)
-                .resizable()
-                .scaledToFill()
-                .frame(width: 125, height: 190)
-                .clipped()
-                .cornerRadius(12)
+            // Carrega a capa do livro pela internet
+            AsyncImage(url: capa) { fase in
+
+                switch fase {
+
+                case .empty:
+                    ProgressView()
+
+                case .success(let imagem):
+                    imagem
+                        .resizable()
+                        .scaledToFill()
+
+                case .failure:
+                    Image(systemName: "book.closed")
+                        .resizable()
+                        .scaledToFit()
+
+                @unknown default:
+                    EmptyView()
+                }
+
+            }
+            .frame(width: 125, height: 190)
+            .clipped()
+            .cornerRadius(12)
 
             // Nome do livro
             Text(titulo)
